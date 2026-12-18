@@ -110,6 +110,13 @@ li{background:color-mix(in srgb,var(--c) 11%,var(--sf))}
 li.hecha{opacity:.65}
 .barra i{background:linear-gradient(90deg,#1f9d7a,#4f46e5,#ec4899)}
 .celda.hoy .num{color:var(--acc)}
+.add{grid-column:1/-1;order:2}
+#dias-rep{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+#dias-rep[hidden]{display:none}
+#dias-rep label{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:var(--bg);font-weight:700;cursor:pointer}
+#dias-rep input{width:auto;min-height:0;accent-color:var(--acc)}
+.rep{font-size:.8rem;font-weight:700;color:var(--acc);align-self:center}
+@media (min-width:801px){form{grid-template-columns:2.4fr 1.2fr 1fr 1fr 1.3fr auto}.add{grid-column:auto;order:0}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
 </head>
@@ -121,7 +128,9 @@ li.hecha{opacity:.65}
 <select id="nivel" aria-label="Importancia"><option value="alta">Importancia alta</option><option value="media" selected>Importancia media</option><option value="baja">Importancia baja</option></select>
 <select id="tiempo" aria-label="Tiempo que le dedicarás"></select>
 <input type="date" id="fecha" aria-label="Fecha">
+<select id="rep" aria-label="Repetir"><option value="no">No repetir</option><option value="todos">Todos los días</option><option value="lv">De lunes a viernes</option><option value="dias">Elegir días</option></select>
 <button class="add" type="submit">Añadir tarea</button>
+<div id="dias-rep" role="group" aria-label="Días de la semana" hidden><label><input type="checkbox" value="0">L</label><label><input type="checkbox" value="1">M</label><label><input type="checkbox" value="2">X</label><label><input type="checkbox" value="3">J</label><label><input type="checkbox" value="4">V</label><label><input type="checkbox" value="5">S</label><label><input type="checkbox" value="6">D</label></div>
 </form>
 <div class="seg" id="vistas"><button data-v="tablero">Tablero</button><button data-v="cal">Calendario</button></div>
 <section id="v-tablero"><main class="tablero">
@@ -147,6 +156,7 @@ function dur(m){return m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min"
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function sel(o,v,fn,lb){var s=el("select");s.setAttribute("aria-label",lb);o.forEach(function(p){var q=el("option",null,p[1]);q.value=p[0];s.appendChild(q)});s.value=v;s.onchange=function(){fn(s.value)};return s}
 var H=new Date(),hoy=fmt(H),tareas=[],vista="tablero",modo="semana",ref=H;
+var plantillas=[];try{plantillas=JSON.parse(localStorage.getItem(KEY+"-pl"))||[]}catch(e){}
 try{tareas=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 if(!tareas.length)tareas=[
 {id:1,texto:"Entregar el informe de la semana",nivel:"alta",hecha:false,mins:120,fecha:hoy},
@@ -155,27 +165,28 @@ if(!tareas.length)tareas=[
 {id:4,texto:"Ordenar el armario",nivel:"baja",hecha:false,mins:60,fecha:fmt(suma(H,2))},
 {id:5,texto:"Hacer la compra",nivel:"media",hecha:true,mins:45,fecha:fmt(suma(H,-1))}];
 tareas.forEach(function(t){t.mins=t.mins||30;t.fecha=t.fecha||hoy});
-function cambio(){try{localStorage.setItem(KEY,JSON.stringify(tareas))}catch(e){}pintar()}
+function cambio(){try{localStorage.setItem(KEY,JSON.stringify(tareas));localStorage.setItem(KEY+"-pl",JSON.stringify(plantillas))}catch(e){}pintar()}
 function pend(l){return l.filter(function(t){return !t.hecha})}
 function minsDe(l){return pend(l).reduce(function(a,t){return a+t.mins},0)}
 function tarjeta(t){
 var li=el("li",t.nivel+(t.hecha?" hecha":"")),f=el("div","fila"),c=el("input");
 c.type="checkbox";c.checked=t.hecha;c.setAttribute("aria-label","Marcar como hecha");c.onchange=function(){t.hecha=c.checked;cambio()};
-var d=el("button","del","✕");d.type="button";d.setAttribute("aria-label","Eliminar tarea");d.onclick=function(){tareas=tareas.filter(function(x){return x.id!==t.id});cambio()};
+var d=el("button","del","✕");d.type="button";d.setAttribute("aria-label","Eliminar tarea");d.onclick=function(){if(t.pl){plantillas=plantillas.filter(function(p){return p.id!==t.pl});tareas=tareas.filter(function(x){return x.pl!==t.pl||x.hecha})}else tareas=tareas.filter(function(x){return x.id!==t.id});cambio()};
 f.append(c,el("span",null,t.texto),d);
 var e=el("div","extra"),fe=el("input");fe.type="date";fe.value=t.fecha;fe.setAttribute("aria-label","Fecha");fe.onchange=function(){if(fe.value){t.fecha=fe.value;cambio()}};
 e.append(sel(TIEMPOS,t.mins,function(v){t.mins=Number(v);cambio()},"Tiempo dedicado"),fe);
+if(t.pl){fe.disabled=true;d.title="Eliminar la serie completa";e.appendChild(el("span","rep","↻ "+t.etq))}
 li.append(f,e);return li}
 function pintarTablero(){["alta","media","baja"].forEach(function(n){
 var ul=document.getElementById("l-"+n);ul.innerHTML="";
-var l=tareas.filter(function(t){return t.nivel===n}).sort(function(a,b){return a.hecha-b.hecha||(a.fecha<b.fecha?-1:1)});
+var l=tareas.filter(function(t){return t.nivel===n&&(!t.pl||t.fecha===hoy)}).sort(function(a,b){return a.hecha-b.hecha||(a.fecha<b.fecha?-1:1)});
 var p=pend(l).length;document.getElementById("n-"+n).textContent=p+(p===1?" pendiente":" pendientes")+(p?" · "+dur(minsDe(l)):"");
 if(!l.length)ul.appendChild(el("li","vacio","Sin tareas en este nivel."));
 l.forEach(function(t){ul.appendChild(tarjeta(t))})})}
 function rango(){if(modo==="dia")return[ref,ref];if(modo==="semana"){var l=lunes(ref);return[l,suma(l,6)]}
 return[new Date(ref.getFullYear(),ref.getMonth(),1),new Date(ref.getFullYear(),ref.getMonth()+1,0)]}
 function delDia(s){return tareas.filter(function(t){return t.fecha===s}).sort(function(a,b){return a.hecha-b.hecha})}
-function chip(t,peq){var b=el("button","chip "+t.nivel+(t.hecha?" hecha":""),(t.hecha?"✓ ":"")+t.texto+(peq?"":" · "+dur(t.mins)));
+function chip(t,peq){var b=el("button","chip "+t.nivel+(t.hecha?" hecha":""),(t.hecha?"✓ ":"")+(t.pl?"↻ ":"")+t.texto+(peq?"":" · "+dur(t.mins)));
 b.type="button";b.title=t.texto+" · "+dur(t.mins);b.setAttribute("aria-pressed",t.hecha);b.onclick=function(){t.hecha=!t.hecha;cambio()};return b}
 function irDia(d){modo="dia";ref=d;pintar()}
 function pintarCal(){
@@ -201,7 +212,12 @@ n.type="button";n.onclick=function(){irDia(d)};s.appendChild(n);var l=delDia(fmt
 l.slice(0,3).forEach(function(t){s.appendChild(chip(t,true))});
 if(l.length>3){var m=el("button","mas","+"+(l.length-3)+" más");m.type="button";m.onclick=function(){irDia(d)};s.appendChild(m)}
 box.appendChild(s)})(suma(ini,j))}}}
+function generar(a,b){plantillas.forEach(function(p){for(var d=new Date(a);d<=b;d=suma(d,1)){var s=fmt(d);
+if(s<p.ini||p.dias.indexOf((d.getDay()+6)%7)<0)continue;
+if(tareas.some(function(t){return t.pl===p.id&&t.fecha===s}))continue;
+tareas.push({id:Date.now()+Math.random(),texto:p.texto,nivel:p.nivel,mins:p.mins,fecha:s,hecha:false,pl:p.id,etq:p.etq})}})}
 function pintar(){
+var r0=rango(),t0=new Date();generar(r0[0],r0[1]);generar(t0,t0);
 document.getElementById("v-tablero").hidden=vista!=="tablero";document.getElementById("v-cal").hidden=vista!=="cal";
 [].forEach.call(document.querySelectorAll("#vistas button"),function(b){b.setAttribute("aria-pressed",b.dataset.v===vista)});
 [].forEach.call(document.querySelectorAll("#modos button"),function(b){b.setAttribute("aria-pressed",b.dataset.m===modo)});
@@ -213,9 +229,14 @@ document.getElementById("hoy").onclick=function(){ref=new Date();pintar()};
 [].forEach.call(document.querySelectorAll("#modos button"),function(b){b.onclick=function(){modo=b.dataset.m;pintar()}});
 var ts=document.getElementById("tiempo");TIEMPOS.forEach(function(p){var q=el("option",null,p[1]);q.value=p[0];ts.appendChild(q)});ts.value=30;
 document.getElementById("fecha").value=hoy;
+document.getElementById("rep").onchange=function(){document.getElementById("dias-rep").hidden=this.value!=="dias"};
 document.getElementById("form").addEventListener("submit",function(e){e.preventDefault();
 var c=document.getElementById("texto"),x=c.value.trim();if(!x)return;
-tareas.push({id:Date.now(),texto:x,nivel:document.getElementById("nivel").value,hecha:false,mins:Number(ts.value),fecha:document.getElementById("fecha").value||hoy});
+var nv=document.getElementById("nivel").value,fe=document.getElementById("fecha").value||hoy,rp=document.getElementById("rep").value,
+ds=rp==="todos"?[0,1,2,3,4,5,6]:rp==="lv"?[0,1,2,3,4]:[].map.call(document.querySelectorAll("#dias-rep input:checked"),function(i){return Number(i.value)});
+if(rp==="dias"&&!ds.length)ds=[(new Date(fe+"T00:00").getDay()+6)%7];
+if(rp==="no")tareas.push({id:Date.now(),texto:x,nivel:nv,hecha:false,mins:Number(ts.value),fecha:fe});
+else plantillas.push({id:Date.now(),texto:x,nivel:nv,mins:Number(ts.value),ini:fe,dias:ds,etq:rp==="todos"?"Todos los días":rp==="lv"?"Lunes a viernes":ds.map(function(i){return DIAS[i]}).join(", ")});
 c.value="";cambio();c.focus()});
 pintar();
 </script>
