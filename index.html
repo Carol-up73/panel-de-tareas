@@ -117,6 +117,11 @@ li.hecha{opacity:.65}
 #dias-rep input{width:auto;min-height:0;accent-color:var(--acc)}
 .rep{font-size:.8rem;font-weight:700;color:var(--acc);align-self:center}
 @media (min-width:801px){form{grid-template-columns:2.4fr 1.2fr 1fr 1fr 1.3fr auto}.add{grid-column:auto;order:0}}
+.noche{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.noche button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:var(--sf);box-shadow:var(--sh);color:var(--ink)}
+#pasar{background:var(--btn);color:var(--onacc)}
+#pasar:disabled{opacity:.45;cursor:default}
+#aviso{color:var(--mu);font-size:.9rem}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
 </head>
@@ -133,7 +138,7 @@ li.hecha{opacity:.65}
 <div id="dias-rep" role="group" aria-label="Días de la semana" hidden><label><input type="checkbox" value="0">L</label><label><input type="checkbox" value="1">M</label><label><input type="checkbox" value="2">X</label><label><input type="checkbox" value="3">J</label><label><input type="checkbox" value="4">V</label><label><input type="checkbox" value="5">S</label><label><input type="checkbox" value="6">D</label></div>
 </form>
 <div class="seg" id="vistas"><button data-v="tablero">Tablero</button><button data-v="cal">Calendario</button></div>
-<section id="v-tablero"><main class="tablero">
+<section id="v-tablero"><div class="noche"><button type="button" id="pasar"></button><button type="button" id="deshacer" hidden>Deshacer</button><span id="aviso" role="status"></span></div><main class="tablero">
 <section class="col alta"><h2>Alta <small id="n-alta"></small></h2><ul id="l-alta"></ul></section>
 <section class="col media"><h2>Media <small id="n-media"></small></h2><ul id="l-media"></ul></section>
 <section class="col baja"><h2>Baja <small id="n-baja"></small></h2><ul id="l-baja"></ul></section>
@@ -221,7 +226,7 @@ var r0=rango(),t0=new Date();generar(r0[0],r0[1]);generar(t0,t0);
 document.getElementById("v-tablero").hidden=vista!=="tablero";document.getElementById("v-cal").hidden=vista!=="cal";
 [].forEach.call(document.querySelectorAll("#vistas button"),function(b){b.setAttribute("aria-pressed",b.dataset.v===vista)});
 [].forEach.call(document.querySelectorAll("#modos button"),function(b){b.setAttribute("aria-pressed",b.dataset.m===modo)});
-pintarTablero();pintarCal()}
+pintarTablero();pintarCal();pintarNoche()}
 function mover(n){if(modo==="mes")ref=new Date(ref.getFullYear(),ref.getMonth()+n,1);else ref=suma(ref,n*(modo==="dia"?1:7));pintar()}
 document.getElementById("ant").onclick=function(){mover(-1)};document.getElementById("sig").onclick=function(){mover(1)};
 document.getElementById("hoy").onclick=function(){ref=new Date();pintar()};
@@ -238,6 +243,15 @@ if(rp==="dias"&&!ds.length)ds=[(new Date(fe+"T00:00").getDay()+6)%7];
 if(rp==="no")tareas.push({id:Date.now(),texto:x,nivel:nv,hecha:false,mins:Number(ts.value),fecha:fe});
 else plantillas.push({id:Date.now(),texto:x,nivel:nv,mins:Number(ts.value),ini:fe,dias:ds,etq:rp==="todos"?"Todos los días":rp==="lv"?"Lunes a viernes":ds.map(function(i){return DIAS[i]}).join(", ")});
 c.value="";cambio();c.focus()});
+var ultimo=[],msg="";
+function movibles(){var h=fmt(new Date());return tareas.filter(function(t){return !t.hecha&&!t.pl&&t.fecha<=h})}
+function pintarNoche(){var n=movibles().length,b=document.getElementById("pasar");
+b.textContent="Pasar pendientes a mañana"+(n?" ("+n+")":"");b.disabled=!n;
+document.getElementById("aviso").textContent=msg;document.getElementById("deshacer").hidden=!ultimo.length}
+document.getElementById("pasar").onclick=function(){var m=fmt(suma(new Date(),1));
+ultimo=movibles().map(function(t){var p=[t,t.fecha];t.fecha=m;return p});
+msg=ultimo.length+(ultimo.length===1?" tarea pasada":" tareas pasadas")+" a mañana.";cambio()};
+document.getElementById("deshacer").onclick=function(){ultimo.forEach(function(p){p[0].fecha=p[1]});ultimo=[];msg="Hecho, vuelven a su día.";cambio()};
 pintar();
 </script>
 </body>
