@@ -1,40 +1,223 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel de tareas</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel de tareas</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef1f4;--sf:#fff;--ink:#1b2330;--mu:#66707f;--ln:#d9dee5;--alta:#b3261e;--media:#9a6200;--baja:#23725f;--alta-bg:#fbeceb;--media-bg:#faf1de;--baja-bg:#e4f3ef;
+font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--sf:#1b212a;--ink:#e8ecf1;--mu:#98a2b0;--ln:#2c3440;--alta:#ff8a80;--media:#f2b755;--baja:#6fd3bb;--alta-bg:#3a1f1e;--media-bg:#3a2e17;--baja-bg:#16322b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161c;--sf:#1b212a;--ink:#e8ecf1;--mu:#98a2b0;--ln:#2c3440;--alta:#ff8a80;--media:#f2b755;--baja:#6fd3bb;--alta-bg:#3a1f1e;--media-bg:#3a2e17;--baja-bg:#16322b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;margin:0 0 16px}
+input,select,button{font:inherit;color:inherit}
+input[type=text],input[type=date],select{padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--sf)}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--media);outline-offset:2px}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+#texto{flex:1 1 220px;min-width:0}
+.add{padding:10px 18px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:8px;overflow:hidden;margin:0 8px 16px 0;background:var(--sf)}
+.seg button{border:0;background:none;padding:8px 14px}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tablero{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}
+.col{background:var(--sf);border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.col h2{margin:0;padding:12px 14px;font-size:1.05rem;display:flex;justify-content:space-between;align-items:baseline}
+.col h2 small{font-weight:400;font-size:.8rem}
+.col.alta h2{background:var(--alta-bg);color:var(--alta)}.col.media h2{background:var(--media-bg);color:var(--media)}.col.baja h2{background:var(--baja-bg);color:var(--baja)}
+ul{list-style:none;margin:0;padding:6px 8px}
+li{padding:10px 4px;border-bottom:1px solid var(--ln)}li:last-child{border-bottom:0}
+.fila{display:flex;gap:10px;align-items:flex-start}.fila span{flex:1;overflow-wrap:anywhere}
+.fila input{margin-top:3px;width:18px;height:18px;cursor:pointer}
+li.alta input{accent-color:var(--alta)}li.media input{accent-color:var(--media)}li.baja input{accent-color:var(--baja)}
+li.hecha .fila span{text-decoration:line-through;color:var(--mu)}
+.extra{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0 28px}.extra select,.extra input{padding:4px 6px;font-size:.85rem}
+.del{border:0;background:none;color:var(--mu);font-size:1.05rem}.del:hover{color:var(--alta)}
+.vacio{color:var(--mu);font-size:.9rem;padding:12px 4px}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.nav button{padding:8px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--sf)}
+#c-titulo{font-weight:700;font-size:1.15rem;text-transform:capitalize;flex:1}
+#c-res{color:var(--mu);margin:0 0 6px}
+.barra{height:8px;background:var(--ln);border-radius:4px;overflow:hidden;margin-bottom:16px}.barra i{display:block;height:100%;background:var(--baja)}
+.chip{display:block;width:100%;text-align:left;border:0;border-left:4px solid;border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:.88rem}
+.chip.alta{background:var(--alta-bg);color:var(--alta);border-color:var(--alta)}.chip.media{background:var(--media-bg);color:var(--media);border-color:var(--media)}.chip.baja{background:var(--baja-bg);color:var(--baja);border-color:var(--baja)}
+.chip.hecha{opacity:.55;text-decoration:line-through}
+.dia{display:grid;grid-template-columns:1fr 1fr;gap:16px}.dia h3,.semana h3{margin:0 0 8px;font-size:.95rem}
+.semana{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.bloque{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:8px;min-height:120px}
+.bloque.hoy,.celda.hoy{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.semana h3 button,.num{border:0;background:none;font-weight:700;padding:2px 4px;color:var(--ink)}
+.mes{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cab{text-align:center;color:var(--mu);font-size:.8rem}
+.celda{background:var(--sf);border:1px solid var(--ln);border-radius:6px;min-height:96px;padding:4px;overflow:hidden}
+.celda.fuera{opacity:.5}
+.mes .chip{font-size:.7rem;padding:2px 4px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mas{border:0;background:none;color:var(--mu);font-size:.72rem}
+@media (max-width:800px){.tablero,.semana,.dia{grid-template-columns:1fr}.celda{min-height:56px}.mes .chip{font-size:0;padding:0;height:6px;border-left-width:0}}
+:root{--bg:#f5f6fa;--ln:#e6e9f0;--alta:#d9453b;--media:#d98a0b;--baja:#1f9d7a;--alta-bg:#fdecea;--media-bg:#fdf3e0;--baja-bg:#e3f6f0;--acc:#4f46e5;--onacc:#fff;--sh:0 1px 2px rgba(20,30,60,.05),0 8px 24px rgba(20,30,60,.06);font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--acc:#8b86ff;--onacc:#12161c;--sh:none}}
+:root[data-theme="dark"]{--acc:#8b86ff;--onacc:#12161c;--sh:none}
+html,body{overflow-x:hidden}
+.wrap{padding:20px 14px 72px}
+h1{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;margin-bottom:14px}
+form{background:var(--sf);border-radius:16px;padding:12px;box-shadow:var(--sh);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#texto{grid-column:1/-1}
+form select,form input{min-width:0;width:100%}
+input[type=text],input[type=date],select{border-radius:10px;border-color:var(--ln);background:var(--bg);min-height:42px}
+.add{background:var(--acc);color:var(--onacc);border-radius:10px;padding:10px 14px;width:100%}
+@media (min-width:801px){form{grid-template-columns:2.4fr 1.2fr 1fr 1fr auto}#texto{grid-column:auto}.add{width:auto}}
+.seg{display:flex;padding:4px;border:0;border-radius:12px;background:var(--ln);margin:0 0 14px}
+.seg button{flex:1;border-radius:9px;padding:9px;font-weight:700;color:var(--mu)}
+.seg [aria-pressed=true]{background:var(--sf);color:var(--ink);box-shadow:var(--sh)}
+.col{border:0;border-radius:16px;box-shadow:var(--sh)}
+.col.alta h2,.col.media h2,.col.baja h2{background:none;color:var(--ink)}
+.col h2{justify-content:flex-start;gap:8px;font-size:1rem;padding:16px 16px 6px}
+.col h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.col h2 small{margin-left:auto;color:var(--mu)}
+.col.alta{--c:var(--alta)}.col.media{--c:var(--media)}.col.baja{--c:var(--baja)}
+ul{padding:6px 12px 12px}
+li{background:var(--bg);border:0;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+li.alta{--c:var(--alta)}li.media{--c:var(--media)}li.baja{--c:var(--baja)}
+.fila span{font-weight:600;line-height:1.35}
+.fila input{appearance:none;-webkit-appearance:none;display:grid;place-content:center;flex:none;width:22px;height:22px;margin-top:1px;border:2px solid var(--c);border-radius:50%;background:transparent}
+.fila input::after{content:"✓";font-size:13px;font-weight:800;color:#fff;transform:scale(0);transition:transform .15s}
+.fila input:checked{background:var(--c)}.fila input:checked::after{transform:scale(1)}
+.extra{margin-left:32px}.extra select,.extra input{background:var(--sf);border-radius:8px;min-height:34px;min-width:0;max-width:100%}
+.del{padding:4px 8px;font-size:1.1rem}
+.nav button{border:0;border-radius:10px;background:var(--sf);box-shadow:var(--sh);padding:10px 14px}
+.barra{height:10px;border-radius:6px}.barra i{transition:width .3s}
+.chip{border-radius:10px;padding:8px 10px;font-weight:600}
+.bloque,.celda{border-radius:12px;box-shadow:var(--sh)}
+.bloque.hoy,.celda.hoy{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.mes{gap:3px}.num{font-size:.8rem}
+@media (max-width:800px){#c-titulo{flex:1 1 100%;order:-1}.celda{padding:3px;border-radius:8px}}
+:root{--fondo:linear-gradient(160deg,#e8ebff 0%,#fdeaf3 50%,#e2f7f0 100%);--btn:linear-gradient(135deg,#6366f1,#ec4899);--tit:linear-gradient(90deg,#4f46e5,#ec4899)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fondo:#12161c;--btn:#8b86ff;--tit:linear-gradient(90deg,#8b86ff,#ff8ac2)}}
+:root[data-theme="dark"]{--fondo:#12161c;--btn:#8b86ff;--tit:linear-gradient(90deg,#8b86ff,#ff8ac2)}
+body{background:var(--fondo);background-attachment:fixed}
+h1{background:var(--tit);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.add{background:var(--btn)}
+.seg [aria-pressed=true]{background:var(--btn);color:var(--onacc)}
+.col{border-top:5px solid var(--c)}
+.col.alta h2{background:linear-gradient(var(--alta-bg),transparent)}
+.col.media h2{background:linear-gradient(var(--media-bg),transparent)}
+.col.baja h2{background:linear-gradient(var(--baja-bg),transparent)}
+li{background:color-mix(in srgb,var(--c) 11%,var(--sf))}
+li.hecha{opacity:.65}
+.barra i{background:linear-gradient(90deg,#1f9d7a,#4f46e5,#ec4899)}
+.celda.hoy .num{color:var(--acc)}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
 </head>
 <body>
-  <header>
-    <h1>Panel de tareas</h1>
-    <form id="form-tarea">
-      <input type="text" id="texto" placeholder="Nueva tarea..." required>
-      <select id="prioridad">
-        <option value="alta">Alta</option>
-        <option value="media" selected>Media</option>
-        <option value="baja">Baja</option>
-      </select>
-      <button type="submit">Añadir</button>
-    </form>
-  </header>
-
-  <main class="tablero">
-    <section class="columna" id="col-alta">
-      <h2>Importancia alta</h2>
-      <ul id="lista-alta"></ul>
-    </section>
-    <section class="columna" id="col-media">
-      <h2>Importancia media</h2>
-      <ul id="lista-media"></ul>
-    </section>
-    <section class="columna" id="col-baja">
-      <h2>Importancia baja</h2>
-      <ul id="lista-baja"></ul>
-    </section>
-  </main>
-
-  <script src="app.js"></script>
+<div class="wrap">
+<h1>Panel de tareas</h1>
+<form id="form">
+<input type="text" id="texto" placeholder="Escribe una tarea" aria-label="Nueva tarea" required>
+<select id="nivel" aria-label="Importancia"><option value="alta">Importancia alta</option><option value="media" selected>Importancia media</option><option value="baja">Importancia baja</option></select>
+<select id="tiempo" aria-label="Tiempo que le dedicarás"></select>
+<input type="date" id="fecha" aria-label="Fecha">
+<button class="add" type="submit">Añadir tarea</button>
+</form>
+<div class="seg" id="vistas"><button data-v="tablero">Tablero</button><button data-v="cal">Calendario</button></div>
+<section id="v-tablero"><main class="tablero">
+<section class="col alta"><h2>Alta <small id="n-alta"></small></h2><ul id="l-alta"></ul></section>
+<section class="col media"><h2>Media <small id="n-media"></small></h2><ul id="l-media"></ul></section>
+<section class="col baja"><h2>Baja <small id="n-baja"></small></h2><ul id="l-baja"></ul></section>
+</main></section>
+<section id="v-cal" hidden>
+<div class="seg" id="modos"><button data-m="dia">Día</button><button data-m="semana">Semana</button><button data-m="mes">Mes</button></div>
+<div class="nav"><button id="ant" aria-label="Anterior">‹</button><button id="hoy">Hoy</button><button id="sig" aria-label="Siguiente">›</button><span id="c-titulo"></span></div>
+<p id="c-res"></p><div class="barra"><i id="c-barra"></i></div>
+<div id="c-cuerpo"></div>
+</section>
+</div>
+<script>
+var KEY="panel-de-tareas",DIAS=["lun","mar","mié","jue","vie","sáb","dom"];
+var TIEMPOS=[[15,"15 min"],[30,"30 min"],[45,"45 min"],[60,"1 h"],[90,"1 h 30 min"],[120,"2 h"],[180,"3 h"],[240,"4 h"]];
+function pad(n){return String(n).padStart(2,"0")}
+function fmt(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function suma(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
+function lunes(d){return suma(d,-((d.getDay()+6)%7))}
+function dur(m){return m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"")}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function sel(o,v,fn,lb){var s=el("select");s.setAttribute("aria-label",lb);o.forEach(function(p){var q=el("option",null,p[1]);q.value=p[0];s.appendChild(q)});s.value=v;s.onchange=function(){fn(s.value)};return s}
+var H=new Date(),hoy=fmt(H),tareas=[],vista="tablero",modo="semana",ref=H;
+try{tareas=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+if(!tareas.length)tareas=[
+{id:1,texto:"Entregar el informe de la semana",nivel:"alta",hecha:false,mins:120,fecha:hoy},
+{id:2,texto:"Llamar al dentista",nivel:"media",hecha:true,mins:15,fecha:hoy},
+{id:3,texto:"Preparar la reunión",nivel:"alta",hecha:false,mins:90,fecha:fmt(suma(H,1))},
+{id:4,texto:"Ordenar el armario",nivel:"baja",hecha:false,mins:60,fecha:fmt(suma(H,2))},
+{id:5,texto:"Hacer la compra",nivel:"media",hecha:true,mins:45,fecha:fmt(suma(H,-1))}];
+tareas.forEach(function(t){t.mins=t.mins||30;t.fecha=t.fecha||hoy});
+function cambio(){try{localStorage.setItem(KEY,JSON.stringify(tareas))}catch(e){}pintar()}
+function pend(l){return l.filter(function(t){return !t.hecha})}
+function minsDe(l){return pend(l).reduce(function(a,t){return a+t.mins},0)}
+function tarjeta(t){
+var li=el("li",t.nivel+(t.hecha?" hecha":"")),f=el("div","fila"),c=el("input");
+c.type="checkbox";c.checked=t.hecha;c.setAttribute("aria-label","Marcar como hecha");c.onchange=function(){t.hecha=c.checked;cambio()};
+var d=el("button","del","✕");d.type="button";d.setAttribute("aria-label","Eliminar tarea");d.onclick=function(){tareas=tareas.filter(function(x){return x.id!==t.id});cambio()};
+f.append(c,el("span",null,t.texto),d);
+var e=el("div","extra"),fe=el("input");fe.type="date";fe.value=t.fecha;fe.setAttribute("aria-label","Fecha");fe.onchange=function(){if(fe.value){t.fecha=fe.value;cambio()}};
+e.append(sel(TIEMPOS,t.mins,function(v){t.mins=Number(v);cambio()},"Tiempo dedicado"),fe);
+li.append(f,e);return li}
+function pintarTablero(){["alta","media","baja"].forEach(function(n){
+var ul=document.getElementById("l-"+n);ul.innerHTML="";
+var l=tareas.filter(function(t){return t.nivel===n}).sort(function(a,b){return a.hecha-b.hecha||(a.fecha<b.fecha?-1:1)});
+var p=pend(l).length;document.getElementById("n-"+n).textContent=p+(p===1?" pendiente":" pendientes")+(p?" · "+dur(minsDe(l)):"");
+if(!l.length)ul.appendChild(el("li","vacio","Sin tareas en este nivel."));
+l.forEach(function(t){ul.appendChild(tarjeta(t))})})}
+function rango(){if(modo==="dia")return[ref,ref];if(modo==="semana"){var l=lunes(ref);return[l,suma(l,6)]}
+return[new Date(ref.getFullYear(),ref.getMonth(),1),new Date(ref.getFullYear(),ref.getMonth()+1,0)]}
+function delDia(s){return tareas.filter(function(t){return t.fecha===s}).sort(function(a,b){return a.hecha-b.hecha})}
+function chip(t,peq){var b=el("button","chip "+t.nivel+(t.hecha?" hecha":""),(t.hecha?"✓ ":"")+t.texto+(peq?"":" · "+dur(t.mins)));
+b.type="button";b.title=t.texto+" · "+dur(t.mins);b.setAttribute("aria-pressed",t.hecha);b.onclick=function(){t.hecha=!t.hecha;cambio()};return b}
+function irDia(d){modo="dia";ref=d;pintar()}
+function pintarCal(){
+var r=rango(),a=fmt(r[0]),b=fmt(r[1]),o={day:"numeric",month:"short"},T=document.getElementById("c-titulo");
+var per=tareas.filter(function(t){return t.fecha>=a&&t.fecha<=b}),h=per.length-pend(per).length;
+T.textContent=modo==="dia"?ref.toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):
+modo==="semana"?r[0].toLocaleDateString("es",o)+" – "+r[1].toLocaleDateString("es",o)+" "+r[1].getFullYear():
+ref.toLocaleDateString("es",{month:"long",year:"numeric"});
+document.getElementById("c-res").textContent=h+" hechas · "+(per.length-h)+" por hacer"+(per.length-h?" · "+dur(minsDe(per))+" pendientes":"");
+document.getElementById("c-barra").style.width=(per.length?h/per.length*100:0)+"%";
+var box=document.getElementById("c-cuerpo");box.innerHTML="";box.className=modo==="mes"?"mes":modo;
+if(modo==="dia"){var l=delDia(a);[["Por hacer",false],["Hechas",true]].forEach(function(g){
+var s=el("div");s.appendChild(el("h3",null,g[0]));var x=l.filter(function(t){return t.hecha===g[1]});
+if(!x.length)s.appendChild(el("p","vacio",g[1]?"Aún no has terminado ninguna.":"Nada pendiente."));
+x.forEach(function(t){s.appendChild(chip(t))});box.appendChild(s)})}
+else if(modo==="semana"){for(var i=0;i<7;i++){(function(d){var s=el("div","bloque"+(fmt(d)===hoy?" hoy":"")),h3=el("h3"),bt=el("button",null,DIAS[i]+" "+d.getDate());
+bt.type="button";bt.onclick=function(){irDia(d)};h3.appendChild(bt);s.appendChild(h3);
+delDia(fmt(d)).forEach(function(t){s.appendChild(chip(t))});box.appendChild(s)})(suma(r[0],i))}}
+else{DIAS.forEach(function(n){box.appendChild(el("div","cab",n))});
+var ini=lunes(r[0]),total=Math.ceil(((r[0].getDay()+6)%7+r[1].getDate())/7)*7;
+for(var j=0;j<total;j++){(function(d){var s=el("div","celda"+(d.getMonth()!==ref.getMonth()?" fuera":"")+(fmt(d)===hoy?" hoy":"")),n=el("button","num",d.getDate());
+n.type="button";n.onclick=function(){irDia(d)};s.appendChild(n);var l=delDia(fmt(d));
+l.slice(0,3).forEach(function(t){s.appendChild(chip(t,true))});
+if(l.length>3){var m=el("button","mas","+"+(l.length-3)+" más");m.type="button";m.onclick=function(){irDia(d)};s.appendChild(m)}
+box.appendChild(s)})(suma(ini,j))}}}
+function pintar(){
+document.getElementById("v-tablero").hidden=vista!=="tablero";document.getElementById("v-cal").hidden=vista!=="cal";
+[].forEach.call(document.querySelectorAll("#vistas button"),function(b){b.setAttribute("aria-pressed",b.dataset.v===vista)});
+[].forEach.call(document.querySelectorAll("#modos button"),function(b){b.setAttribute("aria-pressed",b.dataset.m===modo)});
+pintarTablero();pintarCal()}
+function mover(n){if(modo==="mes")ref=new Date(ref.getFullYear(),ref.getMonth()+n,1);else ref=suma(ref,n*(modo==="dia"?1:7));pintar()}
+document.getElementById("ant").onclick=function(){mover(-1)};document.getElementById("sig").onclick=function(){mover(1)};
+document.getElementById("hoy").onclick=function(){ref=new Date();pintar()};
+[].forEach.call(document.querySelectorAll("#vistas button"),function(b){b.onclick=function(){vista=b.dataset.v;pintar()}});
+[].forEach.call(document.querySelectorAll("#modos button"),function(b){b.onclick=function(){modo=b.dataset.m;pintar()}});
+var ts=document.getElementById("tiempo");TIEMPOS.forEach(function(p){var q=el("option",null,p[1]);q.value=p[0];ts.appendChild(q)});ts.value=30;
+document.getElementById("fecha").value=hoy;
+document.getElementById("form").addEventListener("submit",function(e){e.preventDefault();
+var c=document.getElementById("texto"),x=c.value.trim();if(!x)return;
+tareas.push({id:Date.now(),texto:x,nivel:document.getElementById("nivel").value,hecha:false,mins:Number(ts.value),fecha:document.getElementById("fecha").value||hoy});
+c.value="";cambio();c.focus()});
+pintar();
+</script>
 </body>
 </html>
