@@ -134,6 +134,7 @@ li.hecha{opacity:.65}
 #m-res{color:var(--mu);margin:6px 0 4px}
 #m-cuerpo h3{margin:14px 0 8px;font-size:1rem}
 #m-cuerpo .chip{font-size:1rem;padding:12px 14px;margin-bottom:8px}
+#dia-tab{margin:0 0 12px;font-weight:700;color:var(--mu)}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
 </head>
@@ -150,7 +151,7 @@ li.hecha{opacity:.65}
 <div id="dias-rep" role="group" aria-label="Días de la semana" hidden><label><input type="checkbox" value="0">L</label><label><input type="checkbox" value="1">M</label><label><input type="checkbox" value="2">X</label><label><input type="checkbox" value="3">J</label><label><input type="checkbox" value="4">V</label><label><input type="checkbox" value="5">S</label><label><input type="checkbox" value="6">D</label></div>
 </form>
 <div class="seg" id="vistas"><button data-v="tablero">Tablero</button><button data-v="cal">Calendario</button></div>
-<section id="v-tablero"><div class="noche"><button type="button" id="pasar"></button><button type="button" id="deshacer" hidden>Deshacer</button><span id="aviso" role="status"></span></div><main class="tablero">
+<section id="v-tablero"><div class="noche"><button type="button" id="pasar"></button><button type="button" id="deshacer" hidden>Deshacer</button><span id="aviso" role="status"></span></div><p id="dia-tab"></p><main class="tablero">
 <section class="col alta"><h2>Alta <small id="n-alta"></small></h2><ul id="l-alta"></ul></section>
 <section class="col media"><h2>Media <small id="n-media"></small></h2><ul id="l-media"></ul></section>
 <section class="col baja"><h2>Baja <small id="n-baja"></small></h2><ul id="l-baja"></ul></section>
@@ -195,9 +196,10 @@ var e=el("div","extra"),fe=el("input");fe.type="date";fe.value=t.fecha;fe.setAtt
 e.append(sel(TIEMPOS,t.mins,function(v){t.mins=Number(v);cambio()},"Tiempo dedicado"),fe);
 if(t.pl){fe.disabled=true;d.title="Eliminar la serie completa";e.appendChild(el("span","rep","↻ "+t.etq))}
 li.append(f,e);return li}
-function pintarTablero(){["alta","media","baja"].forEach(function(n){
+function diaSel(){return document.getElementById("fecha").value||hoy}
+function pintarTablero(){document.getElementById("dia-tab").textContent="Tareas del "+new Date(diaSel()+"T00:00").toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long"});["alta","media","baja"].forEach(function(n){
 var ul=document.getElementById("l-"+n);ul.innerHTML="";
-var l=tareas.filter(function(t){return t.nivel===n&&(!t.pl||t.fecha===hoy)}).sort(function(a,b){return a.hecha-b.hecha||(a.fecha<b.fecha?-1:1)});
+var l=tareas.filter(function(t){return t.nivel===n&&t.fecha===diaSel()}).sort(function(a,b){return a.hecha-b.hecha||(a.fecha<b.fecha?-1:1)});
 var p=pend(l).length;document.getElementById("n-"+n).textContent=p+(p===1?" pendiente":" pendientes")+(p?" · "+dur(minsDe(l)):"");
 if(!l.length)ul.appendChild(el("li","vacio","Sin tareas en este nivel."));
 l.forEach(function(t){ul.appendChild(tarjeta(t))})})}
@@ -235,7 +237,7 @@ if(s<p.ini||p.dias.indexOf((d.getDay()+6)%7)<0)continue;
 if(tareas.some(function(t){return t.pl===p.id&&t.fecha===s}))continue;
 tareas.push({id:Date.now()+Math.random(),texto:p.texto,nivel:p.nivel,mins:p.mins,fecha:s,hecha:false,pl:p.id,etq:p.etq})}})}
 function pintar(){
-var r0=rango(),t0=new Date();generar(r0[0],r0[1]);generar(t0,t0);
+var r0=rango(),t0=new Date();generar(r0[0],r0[1]);generar(t0,t0);var d0=new Date(diaSel()+"T00:00");generar(d0,d0);
 document.getElementById("v-tablero").hidden=vista!=="tablero";document.getElementById("v-cal").hidden=vista!=="cal";
 [].forEach.call(document.querySelectorAll("#vistas button"),function(b){b.setAttribute("aria-pressed",b.dataset.v===vista)});
 [].forEach.call(document.querySelectorAll("#modos button"),function(b){b.setAttribute("aria-pressed",b.dataset.m===modo)});
@@ -246,7 +248,7 @@ document.getElementById("hoy").onclick=function(){ref=new Date();pintar()};
 [].forEach.call(document.querySelectorAll("#vistas button"),function(b){b.onclick=function(){vista=b.dataset.v;pintar()}});
 [].forEach.call(document.querySelectorAll("#modos button"),function(b){b.onclick=function(){modo=b.dataset.m;pintar()}});
 var ts=document.getElementById("tiempo");TIEMPOS.forEach(function(p){var q=el("option",null,p[1]);q.value=p[0];ts.appendChild(q)});ts.value=30;
-document.getElementById("fecha").value=hoy;
+document.getElementById("fecha").value=hoy;document.getElementById("fecha").oninput=function(){pintar()};document.getElementById("fecha").onchange=function(){pintar()};
 document.getElementById("rep").onchange=function(){document.getElementById("dias-rep").hidden=this.value!=="dias"};
 document.getElementById("form").addEventListener("submit",function(e){e.preventDefault();
 var c=document.getElementById("texto"),x=c.value.trim();if(!x)return;
